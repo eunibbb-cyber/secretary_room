@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=3.3">
+<link rel="stylesheet" href="styles.css?v=3.4">
 </head>
 <body>
 
@@ -342,7 +342,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=3.3"></script>
+<script src="app.js?v=3.4"></script>
 <script>
 (function(){
   var frame = document.getElementById('themeFrame');
@@ -356,6 +356,13 @@
     setTimeout(loadFrame, 30);
   });
   window.__loadThemeFrame = loadFrame;
+  var section = document.getElementById('view-theme');
+  if (section) {
+    if (section.classList.contains('active')) setTimeout(loadFrame, 60);
+    new MutationObserver(function(){
+      if (section.classList.contains('active')) loadFrame();
+    }).observe(section, {attributes:true, attributeFilter:['class']});
+  }
 })();
 </script>
 </body>
