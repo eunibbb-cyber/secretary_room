@@ -155,9 +155,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tabbar{
   flex:0 0 auto;
   display:grid;
-  grid-template-columns:repeat(5,1fr);
-  gap:3px;
-  padding:8px 8px;
+  grid-template-columns:repeat(6,1fr);
+  gap:2px;
+  padding:8px 6px;
   background:rgba(252,249,243,.96);
   border-bottom:1px solid var(--line-soft);
   z-index:4;
@@ -167,7 +167,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   padding:7px 1px 6px;
   border:none;background:transparent;
   border-radius:13px;
-  font-size:10px;font-weight:700;
+  font-size:9.5px;font-weight:700;
   white-space:nowrap;
   color:#9C8A72;
   transition:background .18s, color .18s, transform .18s, box-shadow .18s;
@@ -1128,3 +1128,22 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
 }
+
+
+/* ---------- 테마·상한가 노트 ---------- */
+.view-theme{display:none}
+.view-theme.active{display:flex;flex-direction:column;min-height:0;padding:12px 12px 0}
+.theme-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:2px 2px 10px}
+.theme-head h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.3px;color:var(--brown-deep)}
+.theme-frame-wrap{flex:1 1 auto;min-height:0;border-radius:16px;overflow:hidden;border:1px solid var(--line-soft);
+  background:#fff;box-shadow:0 8px 20px rgba(108,68,25,.08);margin-bottom:calc(10px + env(safe-area-inset-bottom))}
+.theme-frame{width:100%;height:100%;border:0;display:block;min-height:420px}
+.theme-quick{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:14px 16px;border:1px solid #E6DCC8;
+  border-radius:18px;background:linear-gradient(135deg,#FFFDF8,#F7EFE0);text-align:left;cursor:pointer;
+  box-shadow:0 6px 16px rgba(108,68,25,.07)}
+.theme-quick:active{transform:scale(.99)}
+.tq-ico{font-size:22px;line-height:1}
+.tq-body{flex:1 1 auto;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tq-body strong{font-size:13.5px;color:var(--brown-deep);letter-spacing:-.2px}
+.tq-body span{font-size:11px;color:#8A7A63}
+.tq-go{font-size:22px;color:#C0A882;line-height:1}

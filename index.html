@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=3.1">
+<link rel="stylesheet" href="styles.css?v=3.2">
 </head>
 <body>
 
@@ -40,6 +40,7 @@
     <button class="tab" data-view="tasks" type="button"><span class="tab-emoji">📋</span><span>작업실</span></button>
     <button class="tab" data-view="staff" type="button"><span class="tab-emoji">📊</span><span>비서현황</span></button>
     <button class="tab" data-view="memo" type="button"><span class="tab-emoji">📝</span><span>메모</span></button>
+    <button class="tab" data-view="theme" type="button"><span class="tab-emoji">📈</span><span>테마노트</span></button>
   </nav>
 
   <main class="main">
@@ -72,6 +73,15 @@
       </div>
 
       <p class="office-foot-hint">핀을 누르면 방과 비서의 <b>최근 보고·진행 작업</b>을 바로 확인할 수 있어요.</p>
+
+      <button class="theme-quick" id="themeQuickBtn" type="button">
+        <span class="tq-ico">📈</span>
+        <span class="tq-body">
+          <strong>테마·상한가 노트</strong>
+          <span>@leooon__r 테마·종목·상한가 검색 → 한 번에 열기</span>
+        </span>
+        <span class="tq-go">›</span>
+      </button>
 
     </section>
 
@@ -208,6 +218,20 @@
       <div class="memo-list" id="memoList"></div>
     </section>
 
+    <!-- ===== 테마·상한가 노트 ===== -->
+    <section class="view view-theme" id="view-theme" aria-label="테마·상한가 노트">
+      <div class="theme-head">
+        <div>
+          <h2>📈 테마·상한가 노트</h2>
+          <p class="section-sub">@leooon__r(구운피) 스레드 · 테마·종목·상한가 이력 검색</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="https://eunibbb-cyber.github.io/theme-stock-app/" target="_blank" rel="noopener">새 창</a>
+      </div>
+      <div class="theme-frame-wrap">
+        <iframe id="themeFrame" class="theme-frame" title="테마·상한가 노트" loading="lazy" data-src="https://eunibbb-cyber.github.io/theme-stock-app/"></iframe>
+      </div>
+    </section>
+
   </main>
 </div>
 
@@ -318,6 +342,21 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=3.1"></script>
+<script src="app.js?v=3.2"></script>
+<script>
+(function(){
+  var frame = document.getElementById('themeFrame');
+  function loadFrame(){ if(frame && !frame.src){ frame.src = frame.dataset.src; } }
+  var tab = document.querySelector('#tabbar .tab[data-view="theme"]');
+  if(tab) tab.addEventListener('click', function(){ setTimeout(loadFrame, 30); });
+  var quick = document.getElementById('themeQuickBtn');
+  if(quick) quick.addEventListener('click', function(){
+    if (typeof window.__openThemeView === 'function') { window.__openThemeView(); }
+    else { var t = document.querySelector('#tabbar .tab[data-view="theme"]'); if(t) t.click(); }
+    setTimeout(loadFrame, 30);
+  });
+  window.__loadThemeFrame = loadFrame;
+})();
+</script>
 </body>
 </html>

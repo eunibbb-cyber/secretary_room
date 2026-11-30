@@ -1801,7 +1801,7 @@
   /* ---------------- 뷰 전환 ---------------- */
 
   function switchView(view) {
-    if (['office', 'meeting', 'tasks', 'staff', 'memo'].indexOf(view) < 0) view = 'office';
+    if (['office', 'meeting', 'tasks', 'staff', 'memo', 'theme'].indexOf(view) < 0) view = 'office';
     if (view !== 'meeting' && listening) finishListening(false);
     currentView = view;
     $$('#tabbar .tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === view); });
@@ -1815,6 +1815,8 @@
     if (view === 'office') renderOffice();
     save();
   }
+
+  window.__openThemeView = function () { switchView('theme'); };
 
   function switchRoom(room) {
     if (!ROOMS[room]) return;
