@@ -1813,6 +1813,7 @@
       setTimeout(autoGrow, 20);
     }
     if (view === 'office') renderOffice();
+    if (view === 'theme' && typeof window.__loadThemeFrame === 'function') window.__loadThemeFrame();
     save();
   }
 
