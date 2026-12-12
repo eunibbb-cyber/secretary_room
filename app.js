@@ -97,7 +97,7 @@
     { name: '김대리', emoji: '🐻', color: '#C97A2B', x: 70.8, y: 40.8, d: -0.9 },
     { name: '제대리', emoji: '🐰', color: '#3A6EA5', x: 41.8, y: 55.8, d: -1.7 },
     { name: '클대리', emoji: '🐱', color: '#8659A6', x: 68.6, y: 57.2, d: -2.5 },
-    { name: '김주임', emoji: '🐹', color: '#7D6A4F', x: 33.2, y: 70.6, d: -3.4 }
+    { name: '김주임', emoji: '🐹', color: '#7D6A4F', x: 56, y: 68, d: -3.4 }
   ];
   var OFFICE_LIVE_MS = 24 * 60 * 60 * 1000;   // 최근 24시간 안에 보고가 있으면 활동중
 
