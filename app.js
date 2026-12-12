@@ -19,8 +19,8 @@
   var SB_SEED_TEXT = '👑 신회장 비서실 실시간 서버 연결 완료! 이제 여기서 지시하시면 김비서·제대리·클대리가 실제로 읽고 보고드립니다.';
 
   var ROOMS = {
-    hall:    { key: 'hall',    name: '대회의실', emoji: '🏛️', on: 6, desc: '전체 안건 · 공유' },
-    command: { key: 'command', name: '지휘실',   emoji: '🎯', on: 5, desc: '작업 지시 · 실행 보고' },
+    hall:    { key: 'hall',    name: '대회의실', emoji: '🏛️', on: 7, desc: '전체 안건 · 공유' },
+    command: { key: 'command', name: '지휘실',   emoji: '🎯', on: 6, desc: '작업 지시 · 실행 보고' },
     lounge:  { key: 'lounge',  name: '라운지',   emoji: '☕', on: 3, desc: '가벼운 잡담 · 아이디어' }
   };
   var ROOM_KEYS = ['hall', 'command', 'lounge'];
