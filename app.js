@@ -49,7 +49,7 @@
   var STAGE_KEYS = STAGES.map(function (s) { return s.key; });
   var STAGE = {};
   STAGES.forEach(function (s) { STAGE[s.key] = s; });
-  var ARCHIVE = { key: 'done', label: '지난 작업', short: '종결', emoji: '🗄️' };
+  var ARCHIVE = { key: 'done', label: '지난 작업', short: '종결', emoji: '📦' };
   var LEGACY_STATUS = { wait: 'plan', doing: 'plan', done: 'done' };   /* 예전 값(wait·doing·done)만 옮겨 읽기 */
 
   function stageKey(status) {
@@ -1452,7 +1452,7 @@
     if (filterEl) {
       var fdefs = [
         [['all', '전체'], db.tasks.length],
-        [['done', '🗄 종결'], counts.done]
+        [['done', '📦 종결'], counts.done]
       ];
       filterEl.innerHTML = fdefs.map(function (f) {
         return '<button type="button" class="chip' + (taskFilter === f[0][0] ? ' active' : '') + '" data-filter="' + f[0][0] + '">' + f[0][1] + ' ' + f[1] + '</button>';
@@ -1566,10 +1566,10 @@
       if (c[k] !== undefined) { c[k]++; if (k !== 'done') total++; }
     });
     if (!total && !c.done) return '';
-    var html = STAGES.map(function (s) {
-      return '<span class="ss' + (c[s.key] ? ' on' : '') + '" title="' + esc(s.label) + '">' + s.emoji + ' ' + c[s.key] + '</span>';
+    var html = STAGES.filter(function (s) { return c[s.key]; }).map(function (s) {
+      return '<span class="ss on" title="' + esc(s.label) + '">' + s.emoji + ' ' + c[s.key] + '</span>';
     }).join('');
-    if (c.done) html += '<span class="ss done" title="지난 작업">🗄️ ' + c.done + '</span>';
+    if (c.done) html += '<span class="ss done" title="지난 작업">' + ARCHIVE.emoji + ' ' + c.done + '</span>';
     return '<div class="staff-stages">' + html + '</div>';
   }
 
@@ -1596,8 +1596,8 @@
       { name: '제대리', role: '수급 · 트렌드', status: '활동중', activity: '체험단 신규 스캔 · 브랜드 커넥트 발표 확인' },
       { name: '김대리', role: '주식 · 쇼츠 협업', status: '활동중', activity: '가온칩스 · 에이비엘바이오 · 한미약품 분석 카드 작성' },
       { name: '클대리', role: '추세 · 리스크', status: '활동중', activity: '추세·리스크 점검, 손절선 재설정' },
-      { name: '챗대리', role: '아이디어', status: '대기', activity: '쇼츠 훅 아이디어 3개 대기 · 업로드 아이디어 회신 대기' },
-      { name: '김주임', role: '공공 경품 · 리서치', status: '활동중', activity: '공공기관·지자체 경품·설문 발굴 · 응모·당첨 추적, 기초 자료 정리', note: '신꼬마 님 비서 · 데스크탑 담당' }
+      { name: '김주임', role: '공공 경품 · 리서치', status: '활동중', activity: '공공기관·지자체 경품·설문 발굴 · 응모·당첨 추적, 기초 자료 정리', note: '신꼬마 님 비서 · 데스크탑 담당' },
+      { name: '챗대리', role: '아이디어', status: '대기', activity: '쇼츠 훅 아이디어 3개 대기 · 업로드 아이디어 회신 대기' }
     ];
     wrap.innerHTML = rows.map(function (r) {
       var p = PEOPLE[r.name] || { emoji: '👑' };
@@ -2404,7 +2404,7 @@
       if (kind === 'advance' || kind === 'toggle' || kind === 'status') {
         var to = nextStatus(task.status);
         updateTaskStatus(task, to);
-        toast(stageKey(to) === 'done' ? '🗄 종결로 옮겼습니다' : stageInfo(to).emoji + ' ' + stageInfo(to).label + ' 단계로 넘겼습니다');
+        toast(stageKey(to) === 'done' ? '📦 종결로 옮겼습니다' : stageInfo(to).emoji + ' ' + stageInfo(to).label + ' 단계로 넘겼습니다');
       } else if (kind === 'del') {
         if (!window.confirm('이 작업을 지울까요?')) return;
         deleteTask(task);
