@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=3.4">
+<link rel="stylesheet" href="styles.css?v=3.5">
 </head>
 <body>
 
@@ -150,13 +150,13 @@
           <div class="field">
             <label for="taskOwner">담당</label>
             <select id="taskOwner">
-              <option>김비서</option><option>제대리</option><option>김대리</option><option>클대리</option><option>챗대리</option>
+              <option>김비서</option><option>제대리</option><option>김대리</option><option>클대리</option><option>챗대리</option><option>김주임</option>
             </select>
           </div>
           <div class="field">
-            <label for="taskStatus">상태</label>
+            <label for="taskStatus">단계</label>
             <select id="taskStatus">
-              <option value="doing">진행중</option><option value="wait">대기</option><option value="done">완료</option>
+              <option value="plan">✍️ 기획·제작</option><option value="ready">📋 업로드·복붙 대기</option><option value="sent">📨 등록·접수 완료</option><option value="check">🔎 심사·발표 확인</option>
             </select>
           </div>
         </div>
@@ -165,6 +165,9 @@
           <button class="btn btn-primary btn-sm" type="submit">지시 등록</button>
         </div>
       </form>
+
+      <div class="stage-board" id="stageBoard" aria-label="4단계 진행 보드"></div>
+      <p class="board-flow"><b>김비서</b> 제작 → <b>대장님</b> 업로드 → <b>김주임</b> 접수·발표 추적</p>
 
       <div class="chip-row filter-row" id="taskFilter"></div>
       <div class="task-list" id="taskList"></div>
@@ -175,10 +178,11 @@
       <div class="section-head">
         <div>
           <h2>📊 비서현황</h2>
-          <p class="section-sub">5명 대기 · 대장님 1명</p>
+          <p class="section-sub" id="staffSummary">6명 대기 · 대장님 1명</p>
         </div>
         <span class="status-badge status-badge-sm"><span class="dot dot-green"></span>가동중</span>
       </div>
+      <div class="stage-board compact" id="staffStageBoard" aria-label="4단계 진행 현황"></div>
       <div class="staff-list" id="staffList"></div>
     </section>
 
@@ -323,7 +327,7 @@
       <button class="link-btn" id="exportBtn" type="button">데이터 내보내기</button>
       <span class="sep">·</span>
       <button class="link-btn danger" id="resetBtn" type="button">전체 초기화</button>
-      <span class="version">v3.1</span>
+      <span class="version">v3.5</span>
     </div>
   </div>
 </div>
@@ -342,7 +346,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=3.4"></script>
+<script src="app.js?v=3.5"></script>
 <script>
 (function(){
   var frame = document.getElementById('themeFrame');

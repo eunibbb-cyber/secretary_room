@@ -31,11 +31,58 @@
     '제대리': { emoji: '🔵', role: '수급 · 트렌드',       color: '#3A6EA5' },
     '김대리': { emoji: '🟠', role: '주식 · 쇼츠 협업',    color: '#C97A2B' },
     '클대리': { emoji: '🟣', role: '추세 · 리스크',       color: '#8659A6' },
-    '챗대리': { emoji: '🟢', role: '아이디어',            color: '#2F8F5B' }
+    '챗대리': { emoji: '🟢', role: '아이디어',            color: '#2F8F5B' },
+    '김주임': { emoji: '🟤', role: '공공 경품 · 리서치',  color: '#7D6A4F' }
   };
-  var STAFF = ['김비서', '제대리', '김대리', '클대리', '챗대리'];
-  var TASK_STATUS = { doing: '진행중', wait: '대기', done: '완료' };
-  var TASK_CYCLE = ['wait', 'doing', 'done'];
+  var STAFF = ['김비서', '제대리', '김대리', '클대리', '챗대리', '김주임'];
+
+  /* ---------------- 4단계 진행 보드 ----------------
+     김비서·김대리·김주임 합의: 기획·제작 → 업로드·복붙 대기 → 등록·접수 완료 → 심사·발표 확인
+     서버 tasks.status 는 자유 문자열이라 새 단계값(plan·ready·sent·check)을 그대로 쓴다.
+     예전 값(wait·doing·done)은 읽을 때 단계로 옮겨 보여 주기만 하고, 서버 데이터는 건드리지 않는다. */
+  var STAGES = [
+    { key: 'plan',  label: '기획·제작',       short: '기획', emoji: '✍️', who: '김비서', hint: '조사·원고·이미지 제작' },
+    { key: 'ready', label: '업로드·복붙 대기', short: '복붙', emoji: '📋', who: '대장님', hint: '대장님이 직접 올리실 차례' },
+    { key: 'sent',  label: '등록·접수 완료',   short: '접수', emoji: '📨', who: '김주임', hint: '게시 URL·접수번호 기록' },
+    { key: 'check', label: '심사·발표 확인',   short: '심사', emoji: '🔎', who: '김주임', hint: '당첨·선정 발표 추적' }
+  ];
+  var STAGE_KEYS = STAGES.map(function (s) { return s.key; });
+  var STAGE = {};
+  STAGES.forEach(function (s) { STAGE[s.key] = s; });
+  var ARCHIVE = { key: 'done', label: '지난 작업', short: '종결', emoji: '🗄️' };
+  var LEGACY_STATUS = { wait: 'plan', doing: 'plan', done: 'done' };   /* 예전 값(wait·doing·done)만 옮겨 읽기 */
+
+  function stageKey(status) {
+    if (STAGE[status]) return status;
+    if (LEGACY_STATUS[status]) return LEGACY_STATUS[status];
+    return 'plan';
+  }
+  function stageInfo(status) {
+    var k = stageKey(status);
+    return STAGE[k] || ARCHIVE;
+  }
+  function stageOrder(status) {
+    var k = stageKey(status);
+    var i = STAGE_KEYS.indexOf(k);
+    return i < 0 ? STAGE_KEYS.length : i;
+  }
+  function nextStatus(status) {
+    var k = stageKey(status);
+    if (k === 'done') return 'check';
+    var i = STAGE_KEYS.indexOf(k);
+    return i < STAGE_KEYS.length - 1 ? STAGE_KEYS[i + 1] : 'done';
+  }
+  function normalizeFilter(f) {
+    if (!f || f === 'all' || f === 'done') return f || 'all';
+    if (STAGE[f]) return f;
+    if (LEGACY_STATUS[f]) return LEGACY_STATUS[f];
+    return 'all';
+  }
+  function emptyStageCounts() {
+    var c = { done: 0 };
+    STAGE_KEYS.forEach(function (k) { c[k] = 0; });
+    return c;
+  }
   var MEMO_TAGS = ['원칙', '종목', '수익화', '기타'];
 
   /* 오피스 맵 — 3D 이미지 위 % 좌표 (assets/office-map) */
@@ -49,7 +96,8 @@
     { name: '김비서', emoji: '🦝', color: '#C34A3A', x: 48.5, y: 40.5, d: 0 },
     { name: '김대리', emoji: '🐻', color: '#C97A2B', x: 70.8, y: 40.8, d: -0.9 },
     { name: '제대리', emoji: '🐰', color: '#3A6EA5', x: 41.8, y: 55.8, d: -1.7 },
-    { name: '클대리', emoji: '🐱', color: '#8659A6', x: 68.6, y: 57.2, d: -2.5 }
+    { name: '클대리', emoji: '🐱', color: '#8659A6', x: 68.6, y: 57.2, d: -2.5 },
+    { name: '김주임', emoji: '🐹', color: '#7D6A4F', x: 33.2, y: 70.6, d: -3.4 }
   ];
   var OFFICE_LIVE_MS = 24 * 60 * 60 * 1000;   // 최근 24시간 안에 보고가 있으면 활동중
 
@@ -287,7 +335,7 @@
   function cleanForSpeech(text) {
     var s = String(text == null ? '' : text);
     s = s.replace(/[\uD800-\uDFFF\uFE0F\u200D\u2600-\u27BF\u2B00-\u2BFF\u2190-\u21FF]/g, '');
-    s = s.replace(/@(all|김비서|제대리|김대리|클대리|챗대리)/g, '');
+    s = s.replace(new RegExp('@(' + ['all'].concat(STAFF).join('|') + ')', 'g'), '');
     s = s.replace(/[#*_`>|]+/g, ' ');
     s = s.replace(/\s+/g, ' ').trim();
     if (s.length > 240) s = s.slice(0, 240) + '…';
@@ -482,7 +530,7 @@
   var currentView = db.ui.view || 'office';
   var currentRoom = ROOMS[db.ui.room] ? db.ui.room : 'command';
   var currentSender = PEOPLE[db.ui.sender] ? db.ui.sender : '신회장';
-  var taskFilter = db.ui.taskFilter || 'all';
+  var taskFilter = normalizeFilter(db.ui.taskFilter);
   var editingMemoId = null;
   var typingState = { hall: [], command: [], lounge: [] };
   var conn = { state: 'idle', message: '' };
@@ -873,7 +921,7 @@
       id: String(r.id),
       title: r.title || '',
       owner: r.owner || '김비서',
-      status: TASK_STATUS[r.status] ? r.status : 'wait',
+      status: stageKey(r.status),
       ts: Date.parse(r.created_at) || Date.now()
     };
   }
@@ -1347,51 +1395,97 @@
 
   /* ---------------- 작업실 ---------------- */
 
+  function stageBoardHtml(counts, active, mode) {
+    return STAGES.map(function (s, i) {
+      var on = active === s.key;
+      return '<button type="button" class="stage-cell s-' + s.key + (on ? ' is-active' : '') + (mode === 'link' ? ' is-link' : '') + '"' +
+        ' data-stage="' + s.key + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(s.label + ' · ' + s.hint) + '">' +
+        '<span class="sc-step">' + (i + 1) + '</span>' +
+        '<span class="sc-count">' + (counts[s.key] || 0) + '</span>' +
+        '<span class="sc-label">' + esc(s.short) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function stageFlowHtml() {
+    return '<p class="board-flow">' +
+      '<b>김비서</b> 제작 → <b>대장님</b> 업로드 → <b>김주임</b> 접수·발표 추적' +
+    '</p>';
+  }
+
+  function taskCardHtml(t) {
+    var k = stageKey(t.status);
+    var inf = stageInfo(t.status);
+    var p = PEOPLE[t.owner] || { emoji: '💬' };
+    var archived = k === 'done';
+    return '<div class="task-card' + (archived ? ' done' : '') + '" data-id="' + esc(t.id) + '" data-stage="' + k + '">' +
+      '<button type="button" class="task-check" data-act="advance" aria-label="' + (archived ? '심사 단계로 되돌리기' : '다음 단계로 넘기기') + '" title="' + (archived ? '되돌리기' : '다음 단계') + '">✓</button>' +
+      '<div class="task-main">' +
+        '<div class="task-title">' + esc(t.title) + '</div>' +
+        '<div class="task-meta"><span class="task-owner">' + esc(p.emoji + ' ' + t.owner) + '</span><span class="task-time">' + esc(fmtTime(t.ts || Date.now())) + '</span></div>' +
+      '</div>' +
+      '<div class="task-side">' +
+        '<span class="pill ' + k + '">' + esc(inf.emoji + ' ' + inf.short) + '</span>' +
+        '<button type="button" class="task-del" data-act="del" aria-label="삭제">✕</button>' +
+      '</div>' +
+    '</div>';
+  }
+
   function renderTasks() {
     var listEl = $('#taskList');
     var sumEl = $('#taskSummary');
     var filterEl = $('#taskFilter');
+    var boardEl = $('#stageBoard');
     if (!listEl) return;
 
-    var counts = { all: db.tasks.length, doing: 0, wait: 0, done: 0 };
-    db.tasks.forEach(function (t) { if (counts[t.status] !== undefined) counts[t.status]++; });
+    var counts = emptyStageCounts();
+    db.tasks.forEach(function (t) {
+      var k = stageKey(t.status);
+      if (counts[k] !== undefined) counts[k]++;
+    });
+    var open = db.tasks.length - counts.done;
 
-    if (sumEl) sumEl.textContent = '진행 ' + counts.doing + ' · 대기 ' + counts.wait + ' · 완료 ' + counts.done;
+    if (sumEl) sumEl.textContent = '진행 ' + open + '건 · 종결 ' + counts.done + '건 · 전체 ' + db.tasks.length + '건';
+
+    if (boardEl) boardEl.innerHTML = stageBoardHtml(counts, taskFilter, 'filter');
 
     if (filterEl) {
-      var fdefs = [['all', '전체'], ['doing', '진행중'], ['wait', '대기'], ['done', '완료']];
+      var fdefs = [
+        [['all', '전체'], db.tasks.length],
+        [['done', '🗄 종결'], counts.done]
+      ];
       filterEl.innerHTML = fdefs.map(function (f) {
-        return '<button type="button" class="chip' + (taskFilter === f[0] ? ' active' : '') + '" data-filter="' + f[0] + '">' + f[1] + ' ' + counts[f[0]] + '</button>';
-      }).join('');
+        return '<button type="button" class="chip' + (taskFilter === f[0][0] ? ' active' : '') + '" data-filter="' + f[0][0] + '">' + f[0][1] + ' ' + f[1] + '</button>';
+      }).join('') +
+      '<span class="filter-note">' + esc(taskFilter === 'all' ? '단계별로 모았어요' : (stageInfo(taskFilter).label + ' 단계만')) + '</span>';
     }
 
-    var items = db.tasks.filter(function (t) { return taskFilter === 'all' || t.status === taskFilter; });
+    var items = db.tasks.filter(function (t) { return taskFilter === 'all' || stageKey(t.status) === taskFilter; });
     items.sort(function (a, b) {
-      var order = { doing: 0, wait: 1, done: 2 };
-      var d = (order[a.status] || 0) - (order[b.status] || 0);
+      var d = stageOrder(a.status) - stageOrder(b.status);
       return d !== 0 ? d : (b.ts || 0) - (a.ts || 0);
     });
 
     if (!items.length) {
-      listEl.innerHTML = '<div class="empty-state">이 상태의 작업이 없습니다.<br>오른쪽 위 <b>+ 새 작업 지시</b>로 추가해 보세요.</div>';
+      listEl.innerHTML = '<div class="empty-state">이 단계의 작업이 없습니다.<br>오른쪽 위 <b>+ 새 작업 지시</b>로 추가해 보세요.</div>';
+      if ($('#staffList')) renderStaff();
       return;
     }
 
-    listEl.innerHTML = items.map(function (t) {
-      var p = PEOPLE[t.owner] || { emoji: '💬' };
-      var done = t.status === 'done';
-      return '<div class="task-card' + (done ? ' done' : '') + '" data-id="' + esc(t.id) + '">' +
-        '<button type="button" class="task-check" data-act="toggle" aria-label="완료 전환">✓</button>' +
-        '<div class="task-main">' +
-          '<div class="task-title">' + esc(t.title) + '</div>' +
-          '<div class="task-meta"><span class="task-owner">' + esc(p.emoji + ' ' + t.owner) + '</span><span class="task-time">' + esc(fmtTime(t.ts || Date.now())) + '</span></div>' +
-        '</div>' +
-        '<div class="task-side">' +
-          '<button type="button" class="pill ' + esc(t.status) + '" data-act="status">' + esc(TASK_STATUS[t.status] || t.status) + '</button>' +
-          '<button type="button" class="task-del" data-act="del" aria-label="삭제">✕</button>' +
-        '</div>' +
-      '</div>';
+    listEl.innerHTML = STAGE_KEYS.concat(['done']).map(function (k) {
+      var list = items.filter(function (t) { return stageKey(t.status) === k; });
+      if (!list.length) return '';
+      var inf = STAGE[k] || ARCHIVE;
+      var head = '<div class="sg-head s-' + k + '">' +
+          '<span class="sg-ico">' + inf.emoji + '</span>' +
+          '<span class="sg-name">' + esc(inf.label) + '</span>' +
+          '<span class="sg-count">' + list.length + '</span>' +
+          '<span class="sg-who">' + esc(STAGE[k] ? STAGE[k].who + ' · ' + STAGE[k].hint : '이미 끝낸 작업') + '</span>' +
+        '</div>';
+      return '<div class="stage-group">' + head + list.map(taskCardHtml).join('') + '</div>';
     }).join('');
+
+    if ($('#staffList')) renderStaff();
   }
 
   function addTask(title, owner, status) {
@@ -1463,27 +1557,60 @@
 
   /* ---------------- 비서현황 ---------------- */
 
+  function staffStageChips(name) {
+    var c = emptyStageCounts();
+    var total = 0;
+    db.tasks.forEach(function (t) {
+      if (t.owner !== name) return;
+      var k = stageKey(t.status);
+      if (c[k] !== undefined) { c[k]++; if (k !== 'done') total++; }
+    });
+    if (!total && !c.done) return '';
+    var html = STAGES.map(function (s) {
+      return '<span class="ss' + (c[s.key] ? ' on' : '') + '" title="' + esc(s.label) + '">' + s.emoji + ' ' + c[s.key] + '</span>';
+    }).join('');
+    if (c.done) html += '<span class="ss done" title="지난 작업">🗄️ ' + c.done + '</span>';
+    return '<div class="staff-stages">' + html + '</div>';
+  }
+
   function renderStaff() {
     var wrap = $('#staffList');
     if (!wrap) return;
+
+    var sub = $('#staffSummary');
+    if (sub) sub.textContent = STAFF.length + '명 대기 · 대장님 1명';
+
+    var boardEl = $('#staffStageBoard');
+    if (boardEl) {
+      var counts = emptyStageCounts();
+      db.tasks.forEach(function (t) {
+        var k = stageKey(t.status);
+        if (counts[k] !== undefined) counts[k]++;
+      });
+      boardEl.innerHTML = stageBoardHtml(counts, taskFilter, 'link') + stageFlowHtml();
+    }
+
     var rows = [
       { name: '신회장', role: '대장님', status: '지휘', activity: '오늘 지시 3건 · 결정 2건 · 최종 승인 대기 1건', quote: '작업은 짧게, 보고는 한 번에.', leader: true },
       { name: '김비서', role: '총괄 · 실행', status: '활동중', activity: '규라인 09:30 스캔 정리 · 클립·쇼핑 커넥트 태그 점검' },
       { name: '제대리', role: '수급 · 트렌드', status: '활동중', activity: '체험단 신규 스캔 · 브랜드 커넥트 발표 확인' },
       { name: '김대리', role: '주식 · 쇼츠 협업', status: '활동중', activity: '가온칩스 · 에이비엘바이오 · 한미약품 분석 카드 작성' },
       { name: '클대리', role: '추세 · 리스크', status: '활동중', activity: '추세·리스크 점검, 손절선 재설정' },
-      { name: '챗대리', role: '아이디어', status: '대기', activity: '쇼츠 훅 아이디어 3개 대기 · 업로드 아이디어 회신 대기' }
+      { name: '챗대리', role: '아이디어', status: '대기', activity: '쇼츠 훅 아이디어 3개 대기 · 업로드 아이디어 회신 대기' },
+      { name: '김주임', role: '공공 경품 · 리서치', status: '활동중', activity: '공공기관·지자체 경품·설문 발굴 · 응모·당첨 추적, 기초 자료 정리', note: '신꼬마 님 비서 · 데스크탑 담당' }
     ];
     wrap.innerHTML = rows.map(function (r) {
       var p = PEOPLE[r.name] || { emoji: '👑' };
       var idle = r.status === '대기';
-      return '<div class="staff-card' + (r.leader ? ' leader' : '') + '">' +
+      return '<div class="staff-card' + (r.leader ? ' leader' : '') + '" data-staff="' + esc(r.name) + '">' +
         '<div class="staff-avatar">' + esc(p.emoji) + (idle ? '' : '<span class="online"></span>') + '</div>' +
         '<div class="staff-info">' +
           '<div class="staff-top"><span class="staff-name">' + esc(r.name) + '</span>' +
             '<span class="staff-role">' + esc(r.role) + '</span>' +
             '<span class="staff-badge' + (idle ? ' idle' : '') + '">' + esc(r.status) + '</span></div>' +
           '<p class="staff-activity">' + esc(r.activity) + '</p>' +
+          (r.note ? '<p class="staff-note">' + esc(r.note) + '</p>' : '') +
+          (r.leader ? '' : staffStageChips(r.name)) +
           (r.quote ? '<p class="staff-quote">“' + esc(r.quote) + '”</p>' : '') +
         '</div>' +
         (r.leader ? '' : '<div class="staff-actions"><button type="button" class="staff-cmd" data-cmd="' + esc(r.name) + '">지시</button></div>') +
@@ -1505,9 +1632,8 @@
   }
 
   function tasksOf(name) {
-    var order = { doing: 0, wait: 1, done: 2 };
     return db.tasks.filter(function (t) { return t.owner === name; }).sort(function (a, b) {
-      var d = (order[a.status] || 0) - (order[b.status] || 0);
+      var d = stageOrder(a.status) - stageOrder(b.status);
       return d !== 0 ? d : (b.ts || 0) - (a.ts || 0);
     });
   }
@@ -1593,8 +1719,8 @@
     var latest = latestMessageOf(name);
     var live = isLive(name);
     var list = tasksOf(name);
-    var counts = { doing: 0, wait: 0, done: 0 };
-    list.forEach(function (t) { if (counts[t.status] !== undefined) counts[t.status]++; });
+    var counts = emptyStageCounts();
+    list.forEach(function (t) { var k = stageKey(t.status); if (counts[k] !== undefined) counts[k]++; });
 
     var html = '<div class="os-head">' +
       '<div class="os-avatar" style="--c:' + esc(os.color) + '">' + esc(os.emoji) + '</div>' +
@@ -1604,7 +1730,9 @@
       '</div>' +
     '</div>';
 
-    html += '<div class="os-stats">' + osStat(counts.doing, '진행중') + osStat(counts.wait, '대기') + osStat(counts.done, '완료') + '</div>';
+    html += '<div class="os-stats">' + STAGE_KEYS.map(function (k) {
+      return osStat(counts[k], STAGE[k].short);
+    }).join('') + (counts.done ? osStat(counts.done, ARCHIVE.short) : '') + '</div>';
 
     html += '<div class="os-block"><h3>📣 최근 보고</h3>';
     if (latest) {
@@ -1621,9 +1749,10 @@
     html += '<div class="os-block"><h3>📋 진행 작업</h3>';
     if (list.length) {
       list.slice(0, 3).forEach(function (t) {
+        var inf = stageInfo(t.status);
         html += '<div class="os-task">' +
-          '<span class="t' + (t.status === 'done' ? ' done' : '') + '">' + esc(t.title) + '</span>' +
-          '<span class="pill ' + esc(t.status) + '">' + esc(TASK_STATUS[t.status] || t.status) + '</span>' +
+          '<span class="t' + (stageKey(t.status) === 'done' ? ' done' : '') + '">' + esc(t.title) + '</span>' +
+          '<span class="pill ' + esc(stageKey(t.status)) + '">' + esc(inf.emoji + ' ' + inf.short) + '</span>' +
         '</div>';
       });
     } else {
@@ -1678,33 +1807,39 @@
   }
 
   function openOfficeTasks() {
-    var counts = { doing: 0, wait: 0, done: 0 };
-    db.tasks.forEach(function (t) { if (counts[t.status] !== undefined) counts[t.status]++; });
-    var active = db.tasks.filter(function (t) { return t.status !== 'done'; })
+    var counts = emptyStageCounts();
+    db.tasks.forEach(function (t) {
+      var k = stageKey(t.status);
+      if (counts[k] !== undefined) counts[k]++;
+    });
+    var active = db.tasks.filter(function (t) { return stageKey(t.status) !== 'done'; })
       .sort(function (a, b) {
-        var o = { doing: 0, wait: 1 };
-        var d = (o[a.status] || 0) - (o[b.status] || 0);
+        var d = stageOrder(a.status) - stageOrder(b.status);
         return d !== 0 ? d : (b.ts || 0) - (a.ts || 0);
       });
+    var open = db.tasks.length - counts.done;
 
     var html = '<div class="os-head">' +
       '<div class="os-avatar" style="--c:#B98432">📌</div>' +
-      '<div class="os-id"><div class="os-name">작업실</div><span class="os-status">🟢 진행 ' + counts.doing + '건</span></div>' +
+      '<div class="os-id"><div class="os-name">작업실</div><span class="os-status">🟢 진행 ' + open + '건</span></div>' +
     '</div>';
-    html += '<div class="os-stats">' + osStat(counts.doing, '진행중') + osStat(counts.wait, '대기') + osStat(counts.done, '완료') + '</div>';
+    html += '<div class="os-stats">' + STAGE_KEYS.map(function (k) {
+      return osStat(counts[k], STAGE[k].short);
+    }).join('') + (counts.done ? osStat(counts.done, ARCHIVE.short) : '') + '</div>';
 
-    html += '<div class="os-block"><h3>📋 남은 작업</h3>';
+    html += '<div class="os-block"><h3>📋 남은 작업 · 4단계</h3>';
     if (active.length) {
-      active.slice(0, 4).forEach(function (t) {
+      active.slice(0, 5).forEach(function (t) {
         var pp = PEOPLE[t.owner] || { emoji: '💬' };
+        var inf = stageInfo(t.status);
         html += '<div class="os-task">' +
           '<span class="t">' + esc(t.title) + '</span>' +
           '<span class="task-owner">' + esc(pp.emoji + ' ' + t.owner) + '</span>' +
-          '<span class="pill ' + esc(t.status) + '">' + esc(TASK_STATUS[t.status] || t.status) + '</span>' +
+          '<span class="pill ' + esc(stageKey(t.status)) + '">' + esc(inf.emoji + ' ' + inf.short) + '</span>' +
         '</div>';
       });
     } else {
-      html += '<div class="os-empty">대기·진행 중인 작업이 없습니다.</div>';
+      html += '<div class="os-empty">4단계에 남아 있는 작업이 없습니다.</div>';
     }
     html += '</div>';
 
@@ -1813,6 +1948,8 @@
       setTimeout(autoGrow, 20);
     }
     if (view === 'office') renderOffice();
+    if (view === 'tasks') renderTasks();
+    if (view === 'staff') renderStaff();
     if (view === 'theme' && typeof window.__loadThemeFrame === 'function') window.__loadThemeFrame();
     save();
   }
@@ -2230,6 +2367,31 @@
       save();
     });
 
+    /* 4단계 보드 — 단계 칸을 누르면 그 단계만, 다시 누르면 전체 */
+    var stageBoard = $('#stageBoard');
+    if (stageBoard) {
+      stageBoard.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-stage]');
+        if (!b) return;
+        var k = b.getAttribute('data-stage');
+        taskFilter = (taskFilter === k) ? 'all' : k;
+        renderTasks();
+        save();
+      });
+    }
+
+    var staffBoard = $('#staffStageBoard');
+    if (staffBoard) {
+      staffBoard.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-stage]');
+        if (!b) return;
+        taskFilter = b.getAttribute('data-stage');
+        switchView('tasks');
+        renderTasks();
+        save();
+      });
+    }
+
     $('#taskList').addEventListener('click', function (e) {
       var card = e.target.closest('.task-card');
       if (!card) return;
@@ -2239,11 +2401,10 @@
       var task = db.tasks.filter(function (t) { return t.id === id; })[0];
       if (!task) return;
       var kind = act.getAttribute('data-act');
-      if (kind === 'toggle') {
-        updateTaskStatus(task, task.status === 'done' ? 'doing' : 'done');
-      } else if (kind === 'status') {
-        var i = TASK_CYCLE.indexOf(task.status);
-        updateTaskStatus(task, TASK_CYCLE[(i + 1) % TASK_CYCLE.length]);
+      if (kind === 'advance' || kind === 'toggle' || kind === 'status') {
+        var to = nextStatus(task.status);
+        updateTaskStatus(task, to);
+        toast(stageKey(to) === 'done' ? '🗄 종결로 옮겼습니다' : stageInfo(to).emoji + ' ' + stageInfo(to).label + ' 단계로 넘겼습니다');
       } else if (kind === 'del') {
         if (!window.confirm('이 작업을 지울까요?')) return;
         deleteTask(task);
